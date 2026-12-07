@@ -318,7 +318,7 @@ function adult() {
     (r ? '<div class="kick">기록 지키기 · 이 휴대폰에만 남습니다</div><button type="button" class="btn navy" style="font-size:19px;min-height:56px" data-act="img" data-id="' + r.id + '">' + h(r.short) + ' 카드를 그림으로 저장</button>' : '') +
     '<div class="more"><a href="#/adult/start"><span><b>처음 안내 다시 보기</b><small>함께 쓰는 법 네 가지</small></span><span aria-hidden="true">→</span></a>' +
     '<a href="#/adult/guide"><span><b>길잡이</b><small>함께 읽는 법 · 책과 앱 함께 쓰는 법 · 책을 펴기 전에</small></span><span aria-hidden="true">→</span></a></div>' +
-    '<p class="note">이야기의 출처는 방마다 적었습니다. 견주기의 밑줄은 교육용으로 고친 곳이며 창업자가 실제로 한 말이 아닙니다. 이 앱은 인물을 평가하지 않습니다.</p>' +
+    '<p class="note">이야기의 출처는 방마다 적었습니다. 견주기의 밑줄은 교육용으로 고친 곳이며 창업자가 실제로 한 말이 아닙니다. 이 앱은 인물을 평가하지 않습니다.</p><p class="note">BALANCE 3 · 삼지작법으로 창업자처럼 말하기 · Jong In U 지음</p>' +
     '<div class="grow"></div>' + tabs('adult'), 'adult tabbed');
 }
 
