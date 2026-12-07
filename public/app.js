@@ -283,12 +283,15 @@ function factory() {
   FKEYS.forEach(function (k) { D.practice[k].forEach(function (q) { all++; if (S.practice[q.id]) done++; }); });
   return scr('<section class="lf-hero"><h1 tabindex="-1">논리공장</h1><p>문장 블록을 이어 붙여 생각을 코딩해요. 언제든 마음대로 연습할 수 있어요.</p>' +
     '<div class="doors"><a class="door" href="#wd">' + DOORART.wd + '<b>워드댄싱</b><span>문장 블록으로 말 조립 · ' + all + '문제</span><em>' + (done ? done + '개 풀었어요' : '아래에서 골라요') + ' ↓</em></a>' +
-    '<a class="door dark" href="/factory/">' + DOORART.tc + '<b>생각코딩</b><span>앱 설계도 조립 · 7영역</span><em>들어가기 →</em></a></div></section>' +
+    '<a class="door dark" href="#/factory/code">' + DOORART.tc + '<b>생각코딩</b><span>앱 설계도 조립 · 7영역</span><em>들어가기 →</em></a></div></section>' +
     '<h2 class="sec" id="wd">워드댄싱</h2><p class="sub" style="margin-top:-8px">한 칸씩 블록을 골라 네 칸을 채워요. 함정 블록을 고르면 버그를 알려 줘요.</p>' +
     FKEYS.map(function (k) { var f = FORMS[k];
       return '<div class="wd ' + k + '"><div class="wd-h">' + mateImg(k) + '<div><b>' + f.ko + '</b> <span>' + f.ask + '</span></div></div><div class="tiles">' +
         D.practice[k].map(function (q) { var d = !!S.practice[q.id]; return '<a class="pz' + (d ? ' done' : '') + '" href="#/factory/' + q.id + '"><b>' + h(q.sit) + '</b><span>' + (d ? '✓ 풀었어요 · 다시 하기' : '조립하기 →') + '</span></a>'; }).join('') + '</div></div>'; }).join('') +
     '<div class="grow"></div>' + tabs('factory'), 'tabbed');
+}
+function code() {
+  return scr(top('#/factory', '논리공장', '생각코딩') + '<div class="codewrap"><iframe src="/factory/" title="논리공장 · 생각코딩"></iframe></div>' + tabs('factory'), 'tabbed coding');
 }
 function play(pid) {
   var x = findPractice(pid); if (!x) return factory();
@@ -314,35 +317,57 @@ function adult() {
     '<a class="chart" href="#/adult/grow" style="color:var(--ink);display:block"><h2>말하기 성장표</h2>' + growChart(true) + '<p class="note" style="margin-top:4px">눌러서 아이와 함께 표시하기 →</p></a>' +
     (r ? '<div class="kick">기록 지키기 · 이 휴대폰에만 남습니다</div><button type="button" class="btn navy" style="font-size:19px;min-height:56px" data-act="img" data-id="' + r.id + '">' + h(r.short) + ' 카드를 그림으로 저장</button>' : '') +
     '<div class="more"><a href="#/adult/start"><span><b>처음 안내 다시 보기</b><small>함께 쓰는 법 네 가지</small></span><span aria-hidden="true">→</span></a>' +
-    '<a href="https://3f3b.vercel.app/" target="_blank" rel="noopener"><span><b>저울달기 · 중급 · 창업자 서재</b><small>책을 마친 뒤에 넘어갑니다 (BALANCE 3 사이트)</small></span><span aria-hidden="true">→</span></a></div>' +
+    '<a href="#/adult/guide"><span><b>길잡이</b><small>함께 읽는 법 · 책과 앱 함께 쓰는 법 · 책을 펴기 전에</small></span><span aria-hidden="true">→</span></a></div>' +
     '<p class="note">이야기의 출처는 방마다 적었습니다. 견주기의 밑줄은 교육용으로 고친 곳이며 창업자가 실제로 한 말이 아닙니다. 이 앱은 인물을 평가하지 않습니다.</p>' +
     '<div class="grow"></div>' + tabs('adult'), 'adult tabbed');
+}
+
+/* ---------- 길잡이 (3f3b ‘부모·선생님께’를 초급 앱에 맞춰 옮김) ---------- */
+var guideOpen = true;
+function table(head, rows) { return '<div class="tscroll"><table><tr>' + head.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr>' + rows.map(function (r) { return '<tr>' + r.map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>'; }
+function guide() {
+  var secs = D.reading.sections.concat([{ title: '이 책은 쓰기에서 끝나지 않고 말로 끝납니다', html: D.reading.together }]);
+  var both = [['읽기', '‘읽기 전에’에 내 생각을 한두 줄 적고 이야기를 읽습니다.', '책에서 다 했으면 바로 몸풀기로 갑니다. 아직이면 ‘같이 읽기’로 장면을 하나씩 읽습니다.'],
+    ['찾고 견주기', '삼장법사의 질문에 답을 적어 네 칸을 찾고, 다듬은 네 칸과 견줍니다.', '같이 읽기 길에서 블록을 한 칸씩 골라 네 칸을 찾고, 다듬은 네 칸을 봅니다. 함정 블록을 고르면 까닭을 알려 줍니다.'],
+    ['달기', '네 문장의 번호를 저울 접시에 적습니다.', '말하기를 마친 뒤 그 틀의 저울 질문 하나에 답합니다. 네 문장 달기는 책에서 합니다.'],
+    ['말하기', '아이디어를 고르고 네 칸으로 씁니다.', '워드댄싱 한 문제로 몸을 푼 뒤, 책에 쓴 네 칸을 보며 두 번 말합니다. 두 번째는 30초 시계와 함께, 원하면 녹음도 합니다.'],
+    ['남기기', '종이 경험카드에 자세히 적습니다.', '세 가지(고른 아이디어 · 들은 사람의 반응 · 달라진 점)를 남기고 도장을 받습니다. 카드를 그림으로 저장할 수 있습니다.']];
+  var cmp = [['답하는 질문', '“왜 그렇게 생각해?”', '“그건 아니지 않아?”'], ['대략의 독자', '초등 고학년부터', '중·고등학생부터'], ['처음 내 말', '두 가지 중 고르고 “왜냐하면”', '선택지를 스스로 만들고 고름'], ['다시 한 말', '네 칸', '네 칸 + 반론에 답하는 한 칸'], ['저울', '그 틀의 저울 하나', '저울 + 반대쪽 접시'], ['말하기', '30초', '1분 + 질문에 30초로 답하기'], ['남는 것', '경험카드', '반박 카드'], ['길잡이', '삼장법사', '삼장법사 + 반론을 올리는 원효대사']];
+  return scr(top('#/adult', '어른 화면', '길잡이') + '<div class="kick">부모·선생님께</div><h1 tabindex="-1">길잡이</h1>' +
+    '<p class="sub">이 앱은 유창한 말솜씨가 아니라 말의 짜임을 연습합니다. 어른의 몫은 답을 고쳐 주는 것이 아니라 “왜?”, “그래서?”를 물어 주는 것입니다.</p>' +
+    '<div class="gbox"><h2>함께 읽는 법</h2><ul><li>창업자 한 명을 하루 한두 단계씩, 일주일에 걸쳐 책으로 읽습니다. 앱에서는 마지막에 5분쯤 말하고 도장을 받습니다.</li><li>“틀렸어” 대신 “둘째 칸이 비었네” 하고 짚어 줍니다.</li><li>말하기 단계는 꼭 한 사람 이상 앞에서 합니다. 30초만 들어 주세요.</li><li>인공지능에게 묻는 단계는 만 13세 미만이면 곁에서 함께 합니다.</li></ul></div>' +
+    '<div class="gbox w"><h2>이 앱이 지키는 것</h2><ul><li>창업자의 말을 지어내지 않습니다. 기사·회사 기록·인터뷰에 있는 것만 쓰고 출처를 답니다.</li><li>밑줄은 삼장법사가 교육용으로 고친 곳이며, 창업자가 한 말이 아닙니다.</li><li>인물과 사업의 성패를 평가하지 않습니다. 아이디어를 말로 옮긴 장면만 다룹니다.</li><li>점수·레벨·순위를 두지 않습니다. 저울은 어느 접시가 비었는지만 알려 줍니다.</li><li>기록은 서버로 보내지 않고 이 휴대폰에만 남깁니다.</li></ul></div>' +
+    '<h2 class="sec">책과 앱 함께 쓰는 법</h2><p class="sub" style="margin-top:-6px">책은 읽고 손으로 쓰는 곳, 앱은 맞춰 보고 소리 내어 말하는 곳입니다.</p>' + table(['걸음', '책에서는', '앱에서는'], both) +
+    '<h2 class="sec">책을 마친 뒤 · 중급으로</h2><p class="sub" style="margin-top:-6px">초급을 마치면 중급에서 반론에 답하는 연습을 합니다. 저울달기 연습과 중급 방은 <a href="https://3f3b.vercel.app/#/ms" target="_blank" rel="noopener" style="text-decoration:underline">BALANCE 3 사이트</a>에 있습니다.</p>' + table(['', '초급 · 고르고 말하기', '중급 · 반박에 답하기'], cmp) +
+    '<h2 class="sec" id="before">책을 펴기 전에 <button type="button" class="mini" data-act="gopen">' + (guideOpen ? '모두 접기' : '모두 펼치기') + '</button></h2><p class="sub" style="margin-top:-6px">이 책이 왜 말하기에서 시작하는지, 세 틀과 세 저울이 어디서 왔는지를 적은 글입니다. 초급 책 앞머리에 실린 글을 그대로 옮겼습니다.</p>' +
+    '<div class="dlist">' + secs.map(function (x, i) { return '<details class="acc"' + (guideOpen ? ' open' : '') + '><summary><span class="an">' + ('0' + (i + 1)).slice(-2) + '</span><span class="at">' + h(x.title) + '</span></summary><div class="reading">' + x.html + '</div></details>'; }).join('') + '</div>' +
+    '<a class="btn navy" href="#/adult">어른 화면으로</a>', 'adult');
 }
 
 /* ---------- 말하기 성장표 ---------- */
 var GT = ['시작 전', '책을 마친 뒤', '한 달 뒤'], GC = ['#257de0', '#f47230', '#00b894'], LV3 = ['아직 어려워요', '가끔 해요', '스스로 해요'];
 var GROW = [['주장', '하고 싶은 말을 첫 문장에 말해요.'], ['근거', '“왜냐하면”으로 까닭을 말해요.'], ['증명', '누가 확인해도 같은 사실이나 예를 들어요.'], ['전달', '네 칸을 30초 안에 또렷하게 말해요.'], ['응답', '“왜?”, “그래서?”라는 질문에 다시 답해요.']], gt = 0;
-function marker(t, x, y, s) {
-  var lab = s ? ' data-tip="' + h(GT[t] + ' · ' + s) + '"' : '', ttl = s ? '<title>' + h(GT[t] + ' · ' + s) + '</title>' : '', rim = ' stroke="#fff" stroke-width="2"';
-  if (t === 0) return '<circle cx="' + x + '" cy="' + y + '" r="7.5" fill="' + GC[0] + '"' + rim + lab + '>' + ttl + '</circle>';
-  if (t === 1) return '<rect x="' + (x - 7) + '" y="' + (y - 7) + '" width="14" height="14" rx="3" fill="' + GC[1] + '"' + rim + lab + '>' + ttl + '</rect>';
-  return '<path d="M' + x + ' ' + (y - 9) + 'l9 9-9 9-9-9z" fill="' + GC[2] + '"' + rim + lab + '>' + ttl + '</path>';
-}
-function shape(t) { return '<svg width="18" height="18" viewBox="-10 -10 20 20" aria-hidden="true" class="sw">' + marker(t, 0, 0, '') + '</svg>'; }
+function shape(t) { return '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" class="sw"><rect x="1" y="1" width="14" height="14" rx="4" fill="' + GC[t] + '"/></svg>'; }
 function growChart(mini) {
-  var any = false, W = 340, XS = [128, 204, 280], RH = mini ? 52 : 58, OFF = mini ? 15 : 17, H = 28 + GROW.length * RH, body = '';
-  body += XS.map(function (x, i) { return '<text x="' + x + '" y="14" text-anchor="middle" font-size="11.5" font-weight="700" fill="#595959">' + LV3[i] + '</text>'; }).join('');
+  var any = false, W = 340, L = 58, B = mini ? 150 : 176, STEP = mini ? 38 : 46, H = B + 30, GW = (W - L) / GROW.length, BW = 13, GAP = 3, body = '';
+  // 가로선과 단계 이름: 아래가 ‘아직 어려워요’, 위가 ‘스스로 해요’
+  [1, 2, 3].forEach(function (v) { var y = B - v * STEP;
+    body += '<line x1="' + L + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="#ece6d8" stroke-width="1"/><text x="' + (L - 8) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11.5" font-weight="700" fill="#595959">' + ['아직', '가끔', '스스로'][v - 1] + '</text>'; });
+  body += '<line x1="' + L + '" x2="' + W + '" y1="' + B + '" y2="' + B + '" stroke="#8a8472" stroke-width="1.5"/>';
   GROW.forEach(function (g, i) {
-    var y = 28 + i * RH + RH / 2, pts = [];
-    body += '<text x="0" y="' + (y + 5) + '" font-size="15" font-weight="700" fill="#1a1a1a">' + g[0] + '</text><line x1="' + XS[0] + '" x2="' + XS[2] + '" y1="' + y + '" y2="' + y + '" stroke="#e2dccd" stroke-width="2"/>' +
-      XS.map(function (x) { return '<circle cx="' + x + '" cy="' + y + '" r="2.5" fill="#cfc8b6"/>'; }).join('');
-    [0, 1, 2].forEach(function (t) { var v = (S.growth[t] || {})[i]; if (v) { any = true; pts.push([t, XS[v - 1], y + (t - 1) * OFF, v]); } });
-    if (pts.length > 1) body += '<polyline points="' + pts.map(function (p) { return p[1] + ',' + p[2]; }).join(' ') + '" fill="none" stroke="#8a8472" stroke-width="2" stroke-dasharray="3 4"/>';
-    pts.forEach(function (p) { body += marker(p[0], p[1], p[2], g[0] + ' ' + LV3[p[3] - 1]); });
+    var cx = L + GW * i + GW / 2, x0 = cx - (BW * 3 + GAP * 2) / 2;
+    [0, 1, 2].forEach(function (t) {
+      var v = (S.growth[t] || {})[i], x = x0 + t * (BW + GAP);
+      if (!v) { body += '<rect x="' + x + '" y="' + (B - 6) + '" width="' + BW + '" height="6" rx="2" fill="none" stroke="#d6cfbd" stroke-dasharray="2 2"/>'; return; }
+      any = true; var top = B - v * STEP, tip = h(GT[t] + ' · ' + g[0] + ' ' + LV3[v - 1]);
+      body += '<path d="M' + x + ' ' + B + 'V' + (top + 4) + 'Q' + x + ' ' + top + ' ' + (x + 4) + ' ' + top + 'H' + (x + BW - 4) + 'Q' + (x + BW) + ' ' + top + ' ' + (x + BW) + ' ' + (top + 4) + 'V' + B + 'Z" fill="' + GC[t] + '" data-tip="' + tip + '"><title>' + tip + '</title></path>';
+    });
+    body += '<text x="' + cx + '" y="' + (B + 20) + '" text-anchor="middle" font-size="14" font-weight="700" fill="#1a1a1a">' + g[0] + '</text>';
   });
-  if (!any && mini) return '<p class="sub" style="margin-top:6px">아직 표시한 것이 없습니다. 시작 전, 책을 마친 뒤, 한 달 뒤에 아이와 함께 표시하면 여기에 자란 모습이 그려집니다.</p>';
+  if (!any && mini) return '<p class="sub" style="margin-top:6px">아직 표시한 것이 없습니다. 시작 전, 책을 마친 뒤, 한 달 뒤에 아이와 함께 표시하면 여기에 자란 모습이 막대로 그려집니다.</p>';
   var legend = '<div class="legend">' + GT.map(function (t, i) { return '<span>' + shape(i) + t + '</span>'; }).join('') + '</div>';
-  return legend + '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="말하기 성장표 그래프. 주장·근거·증명·전달·응답을 시작 전, 책을 마친 뒤, 한 달 뒤에 표시한 자리">' + body + '</svg>';
+  return legend + '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="말하기 성장표 막대그래프. 주장·근거·증명·전달·응답마다 시작 전, 책을 마친 뒤, 한 달 뒤의 막대가 있고, 높을수록 스스로 해요에 가까움">' + body + '</svg>' +
+    '<p class="note" style="margin-top:2px">막대가 오른쪽으로 갈수록 높아지면 자란 것입니다.</p>';
 }
 function grow() {
   var g = S.growth[gt] = S.growth[gt] || {};
@@ -382,9 +407,9 @@ function render() {
   if (p[0] !== 'room' || p[2] !== 'speak') stopAll();
   if (!S.seenAdult && p[0] !== 'adult') html = adultStart();
   else if (p[0] === 'room' && r) { var pages = { read: read, find: find, warm: warm, speak: speak, card: card, stamp: stamp }; html = pages[p[2]] && isOpen(r) && !(p[2] === 'warm' && !r.page) ? pages[p[2]](r, +p[3] || 0) : arrive(r); }
-  else if (p[0] === 'factory') html = p[1] ? play(p[1]) : factory();
+  else if (p[0] === 'factory') html = p[1] === 'code' ? code() : p[1] ? play(p[1]) : factory();
   else if (p[0] === 'more') html = more(p[1]);
-  else if (p[0] === 'adult') html = p[1] === 'start' ? adultStart(true) : p[1] === 'grow' ? grow() : adult();
+  else if (p[0] === 'adult') html = p[1] === 'start' ? adultStart(true) : p[1] === 'grow' ? grow() : p[1] === 'guide' ? guide() : adult();
   else html = home();
   var keep = document.activeElement && document.activeElement.id === 'idea';
   app.innerHTML = html;
@@ -407,6 +432,7 @@ app.addEventListener('click', function (e) {
   else if (a === 'stamp') { st.card = st.card || {}; var inp = document.getElementById('idea'); if (inp) st.card.idea = inp.value.trim(); if (!st.done) { st.done = 1; st.doneAt = Date.now(); } save(); location.hash = '#/room/' + r.id + '/stamp'; return; }
   else if (a === 'img') { cardImage(b.getAttribute('data-id')); b.textContent = '저장했어요. 사진첩이나 내려받기 폴더를 봐요'; return; }
   else if (a === 'gt') { gt = i; }
+  else if (a === 'gopen') { guideOpen = !guideOpen; }
   else if (a === 'gv') { var g = S.growth[gt] = S.growth[gt] || {}, v = +b.getAttribute('data-v'), k = b.getAttribute('data-r'); g[k] = g[k] === v ? 0 : v; save(); }
   render();
 });
