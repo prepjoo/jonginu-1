@@ -35,6 +35,10 @@ function stamps() { return D.order.filter(isDone).length; }
 function nextRoom() { for (var i = 0; i < D.order.length; i++) if (!isDone(D.order[i])) return D.rooms[D.order[i]]; return null; }
 function formRooms(f) { return D.order.map(function (id) { return D.rooms[id]; }).filter(function (r) { return r.form === f; }); }
 function formOpen(f) { return formRooms(f).every(function (r) { return isDone(r.id); }); }
+function libRooms(f) { return D.library.map(function (id) { return D.rooms[id]; }).filter(function (r) { return r.form === f; }); }
+function libDone() { return D.library.filter(isDone).length; }
+function isOpen(r) { return !!r.page || formOpen(r.form); }
+function nextLib(r) { var l = libRooms(r.form); for (var i = 0; i < l.length; i++) if (!isDone(l[i].id) && l[i].id !== r.id) return l[i]; return null; }
 function warmOf(r) { var i = formRooms(r.form).indexOf(r); return D.practice[r.form][i % D.practice[r.form].length]; }
 function findPractice(pid) { for (var f in D.practice) for (var i = 0; i < D.practice[f].length; i++) if (D.practice[f][i].id === pid) return { form: f, q: D.practice[f][i] }; return null; }
 
@@ -79,6 +83,7 @@ function adultStart(again) {
 
 /* ---------- 방 ---------- */
 function arrive(r) {
+  if (!r.page) return arriveLib(r);
   var f = FORMS[r.form], st = rs(r.id), head = '<div class="top"><a href="#/home">도장판</a><span>책 ' + r.page + '~' + (r.page + 9) + '쪽</span></div>' +
     monk(st.done ? '또 왔구먼. 한 번 더 말해 보겠는가?' : '어서 오시게. 책에서 오는 길이구먼.', true) +
     '<div><div class="kick ' + r.form + '">' + f.ko + ' · ' + f.ask + '</div><h1 class="big" tabindex="-1">' + h(r.short) + '의 방</h1><p class="sub">' + h(r.title) + '</p></div>';
@@ -87,9 +92,21 @@ function arrive(r) {
     '<a class="big2" href="#/room/' + r.id + '/warm"><b>다 했어요</b><span>말하고 도장 받기 · 5분쯤</span></a>' +
     '<a class="big2 ghost" href="#/room/' + r.id + '/read/0"><b>아직이에요</b><span>여기서 같이 읽기 · 15분쯤</span></a><div class="grow"></div>');
 }
+function arriveLib(r) {
+  var f = FORMS[r.form], st = rs(r.id), book = formRooms(r.form);
+  var head = '<div class="top"><a href="#/more/' + r.form + '">' + f.ko + ' 창업자들</a><span>책 밖의 방</span></div>' +
+    '<div><div class="kick ' + r.form + '">' + f.ko + ' · ' + f.ask + '</div><h1 class="big" tabindex="-1">' + h(r.short) + '의 방</h1><p class="sub">' + h(r.title) + '</p><p class="note">' + h(r.company) + ' · ' + h(r.year) + '년</p></div>';
+  if (!isOpen(r)) return scr(head + '<div class="lock">' + LOCK + '<div><b>아직 잠겨 있어요</b><span>책에서 ' + book.map(function (b) { return h(b.short); }).join('과 ') + '의 방을 먼저 마치면 열려요.</span></div></div><div class="grow"></div><a class="btn" href="#/home">도장판으로</a>');
+  if (st.done) return scr(monk('또 왔구먼. 한 번 더 말해 보겠는가?', true) + head + '<p class="sub">이 방의 도장은 이미 받았어요.</p><a class="big2" href="#/room/' + r.id + '/speak"><b>다시 말해 볼래요</b><span>30초 말하기부터</span></a><a class="big2 ghost" href="#/room/' + r.id + '/read/0"><b>이야기 다시 읽기</b><span>처음 장면부터</span></a><div class="grow"></div>');
+  return scr(head.replace('<div><div class="kick', monk('책에는 없는 창업자일세. 여기서 같이 읽어 보세.', true) + '<div><div class="kick') +
+    '<div class="box">이야기 ' + r.story.length + '장면을 읽고, 네 칸을 찾고, 30초로 말해요. 10분쯤 걸려요.</div><div class="grow"></div>' +
+    '<a class="btn" href="#/room/' + r.id + '/read/0">같이 읽기 시작 →</a>');
+}
 function read(r, n) {
   var st = rs(r.id), N = r.story.length, base = '#/room/' + r.id;
   if (st.path !== 'app') { st.path = 'app'; save(); }
+  var noPre = !(r.pre && r.pre.options && r.pre.options.length);
+  if (n <= 0 && noPre) n = 1;
   if (n <= 0) {
     var opts = r.pre.options.map(function (o, i) { return '<button type="button" class="opt pick' + (st.pre === i ? ' on' : '') + '" data-act="pre" data-i="' + i + '" aria-pressed="' + (st.pre === i) + '">' + h(o) + '</button>'; }).join('');
     return scr(top(base, '처음', h(r.short) + '의 방 · 같이 읽기') + '<div class="kick">읽기 전에 · 정답은 없어요</div><h1 tabindex="-1">' + h(r.pre.q) + '</h1>' + opts +
@@ -97,7 +114,7 @@ function read(r, n) {
       '<div class="grow"></div>' + (st.pre != null ? '<a class="btn" href="' + base + '/read/1">이야기 읽기 →</a>' : '<button class="btn" disabled>하나를 골라요</button>'));
   }
   n = Math.min(n, N); var s = r.story[n - 1];
-  return scr(top(base + '/read/' + (n - 1), '앞으로', h(r.short) + '의 방 · 같이 읽기') + bar(n, N) +
+  return scr(top(n === 1 && noPre ? base : base + '/read/' + (n - 1), n === 1 && noPre ? '처음' : '앞으로', h(r.short) + '의 방 · 같이 읽기') + bar(n, N) +
     '<div class="kick">장면 ' + n + ' / ' + N + '</div><h1 tabindex="-1">' + h(s.title) + '</h1><p class="read">' + s.text + '</p><div class="grow"></div>' +
     '<a class="btn" href="' + (n < N ? base + '/read/' + (n + 1) : base + '/find') + '">' + (n < N ? '다음 장면 →' : '다 읽었어요. 네 칸 찾기 →') + '</a>');
 }
@@ -130,7 +147,7 @@ function speak(r) {
   if (SP.id !== r.id) { stopAll(); SP = { id: r.id, phase: 0, left: 30, rec: false, audio: '', msg: '' }; }
   var p = SP.phase, back = st.path === 'app' ? base + '/find' : base + '/warm';
   var titles = ['첫 번째는 천천히 말해요', '두 번째는 30초 안에 말해요', '말하는 중이에요', '두 번 다 말했어요!'];
-  var subs = ['책 ' + (r.page + 8) + '쪽에 쓴 네 칸을 펴요. 들어 줄 사람 한 명을 불러요.', '같은 말을 더 짧고 또렷하게. 준비되면 시작을 눌러요.', '네 칸을 차례로. 다 말했으면 아래 단추를 눌러요.', '잘했어요. 이제 들어 준 사람과 이야기해요.'];
+  var subs = [r.page ? '책 ' + (r.page + 8) + '쪽에 쓴 네 칸을 펴요. 들어 줄 사람 한 명을 불러요.' : '내 아이디어 하나를 정하고, 아래 네 칸 차례로 말해요. 들어 줄 사람 한 명을 불러요.', '같은 말을 더 짧고 또렷하게. 준비되면 시작을 눌러요.', '네 칸을 차례로. 다 말했으면 아래 단추를 눌러요.', '잘했어요. 이제 들어 준 사람과 이야기해요.'];
   var head = top(back, '앞으로', sp.n + '걸음 가운데 ' + sp.speak + ' · 말하기') + bar(sp.speak, sp.n) + '<h1 tabindex="-1">' + titles[p] + '</h1><p class="sub">' + subs[p] + '</p>';
   if (p < 3) {
     return scr(head + '<div class="cue">' + f.starts.map(function (s, i) { return '<div><i>' + (i + 1) + '</i> ' + s + '</div>'; }).join('') + '</div>' +
@@ -172,12 +189,13 @@ function card(r) {
     '<div class="grp"><label class="lab" for="idea"><i>1</i> 내가 고른 아이디어</label><input id="idea" type="text" maxlength="80" data-k="idea" placeholder="한 줄이면 돼요" value="' + h(st.card.idea || '') + '"></div>' +
     '<div class="grp"><div class="lab"><i>2</i> 들은 사람은 어땠어요?</div>' + chips(REACT, 'react', st.card.react) + '</div>' +
     '<div class="grp"><div class="lab"><i>3</i> 해 보니 무엇이 달라졌어요?</div>' + chips(CHANGED, 'changed', st.card.changed) + '</div>' +
-    '<p class="note">더 자세한 경험카드는 책 ' + (r.page + 9) + '쪽에 손으로 써요. 여기에는 도장과 함께 세 가지만 남아요.</p>' +
+    '<p class="note">' + (r.page ? '더 자세한 경험카드는 책 ' + (r.page + 9) + '쪽에 손으로 써요. 여기에는 도장과 함께 세 가지만 남아요.' : '책 밖의 방이라 이 세 가지가 내 경험카드예요. 도장 뒤에 그림으로 저장할 수 있어요.') + '</p>' +
     '<div class="grow"></div><button type="button" class="btn" data-act="stamp">도장 받기 →</button>');
 }
 function stamp(r) {
   var f = FORMS[r.form], st = rs(r.id), n = stamps(), nx = nextRoom(), dots = '';
   if (!st.done) return card(r);
+  if (!r.page) return stampLib(r);
   for (var i = 0; i < 6; i++) dots += '<span' + (i < n ? ' class="on"' : '') + '></span>';
   return scr('<div class="top"><span>' + h(r.short) + '의 방</span><span>도장</span></div>' +
     '<div class="seal"><small>' + f.ko + '</small><b>' + h(r.short) + '</b><small>내 말로 말했음</small></div>' +
@@ -189,6 +207,27 @@ function stamp(r) {
     '<a class="btn" href="#/home">내 도장판 보기 →</a><a class="link" href="#/adult">어른에게 휴대폰을 돌려줘요 →</a>');
 }
 
+function stampLib(r) {
+  var f = FORMS[r.form], nl = nextLib(r), m = libDone();
+  return scr('<div class="top"><span>' + h(r.short) + '의 방</span><span>책 밖의 방 · 도장</span></div>' +
+    '<div class="seal"><small>' + f.ko + '</small><b>' + h(r.short) + '</b><small>내 말로 말했음</small></div>' +
+    '<h1 class="center" tabindex="-1">도장을 받았어요</h1><p class="sub center">책 밖에서 만난 창업자 ' + m + '명</p>' +
+    monk(nl ? '잘했네. 같은 ' + f.ko + '으로 말한 ' + h(nl.short) + '도 기다리고 있다네.' : '이 틀의 창업자를 다 만났구먼. 자네 말이 단단해졌네.') +
+    (nl ? '<a class="card go" href="#/room/' + nl.id + '"><div class="kick">다음에 만날 창업자</div><b style="font-size:19px;color:var(--ink)">' + h(nl.short) + ' · ' + h(nl.title) + '</b></a>' : '') +
+    '<div class="grow"></div><button type="button" class="btn ghost" data-act="img" data-id="' + r.id + '">카드를 그림으로 저장</button>' +
+    '<a class="btn" href="#/home">내 도장판 보기 →</a><a class="link" href="#/adult">어른에게 휴대폰을 돌려줘요 →</a>');
+}
+function more(form) {
+  var f = FORMS[form]; if (!f) return home();
+  var list = libRooms(form), open = formOpen(form);
+  return scr(top('#/home', '도장판', '책 밖의 방') + '<div><div class="kick ' + form + '">' + f.ko + ' · ' + f.ask + '</div><h1 class="big" tabindex="-1">' + f.ko + ' 창업자들</h1>' +
+    '<p class="sub">책에는 없는 창업자 ' + list.length + '명이에요. 같은 ' + f.ko + ' 네 칸으로 말해요.</p></div>' +
+    (open ? '' : '<div class="lock">' + LOCK + '<div><b>아직 잠겨 있어요</b><span>책에서 ' + formRooms(form).map(function (b) { return h(b.short); }).join('과 ') + '의 방을 먼저 마치면 열려요.</span></div></div>') +
+    '<div class="tiles">' + list.map(function (r) { var d = isDone(r.id);
+      return '<a class="tile' + (d ? ' done' : open ? ' next' : '') + '" href="#/room/' + r.id + '"><b>' + h(r.short) + '</b><span>' + (d ? '도장 받음' : open ? '만나러 가기' : '잠김') + '</span><small>' + h(r.title) + '</small></a>'; }).join('') + '</div>' +
+    '<div class="grow"></div>' + tabs('home'), 'tabbed');
+}
+
 /* ---------- 도장판 · 논리공장 ---------- */
 function home() {
   var nx = nextRoom(), n = stamps();
@@ -197,6 +236,10 @@ function home() {
       : '<a class="nextroom" href="#/factory"><span>여섯 방을 다 걸었어요</span><b>논리공장에서 생각코딩 하기 →</b></a>') +
     FKEYS.map(function (k) { var f = FORMS[k]; return '<div class="grp"><div>' + f.ko + ' · ' + f.ask + '</div><div class="tiles">' + formRooms(k).map(function (r) { var d = isDone(r.id), x = nx && nx.id === r.id;
       return '<a class="tile' + (d ? ' done' : x ? ' next' : '') + '" href="#/room/' + r.id + '"><b>' + h(r.short) + '</b><span>' + (d ? '도장 받음' : x ? '다음 방' : '아직') + '</span><small>책 ' + r.page + '쪽</small></a>'; }).join('') + '</div></div>'; }).join('') +
+    '<div class="grp" style="margin-top:6px"><div>책 밖의 창업자 · 만난 사람 ' + libDone() + ' / ' + D.library.length + '</div>' +
+    FKEYS.map(function (k) { var f = FORMS[k], l = libRooms(k), dn = l.filter(function (r) { return isDone(r.id); }).length;
+      return formOpen(k) ? '<a class="play" href="#/more/' + k + '"><small class="kick ' + k + '">' + f.ko + ' · 열렸어요</small><b>' + f.ko + ' 창업자 ' + l.length + '명</b><span>' + (dn ? dn + '명 만났어요 · ' : '') + '만나러 가기 →</span></a>'
+        : '<a class="lock" href="#/more/' + k + '" style="color:var(--ink)">' + LOCK + '<div><b>' + f.ko + ' 창업자 ' + l.length + '명</b><span>' + formRooms(k).map(function (r) { return h(r.short); }).join('과 ') + '의 방을 마치면 열려요.</span></div></a>'; }).join('') + '</div>' +
     '<div class="grow"></div>' + tabs('home'), 'tabbed');
 }
 function factory() {
@@ -222,15 +265,15 @@ function play(pid) {
 }
 
 /* ---------- 어른 ---------- */
-function lastDone() { var best = null, t = 0; D.order.forEach(function (id) { var s = S.rooms[id]; if (s && s.done && (s.doneAt || 1) >= t) { t = s.doneAt || 1; best = D.rooms[id]; } }); return best; }
+function lastDone() { var best = null, t = 0; D.order.concat(D.library).forEach(function (id) { var s = S.rooms[id]; if (s && s.done && (s.doneAt || 1) >= t) { t = s.doneAt || 1; best = D.rooms[id]; } }); return best; }
 function adult() {
   var r = lastDone(), nx = nextRoom(), today;
-  if (r) { var c = rs(r.id).card || {}; today = '<b style="font-size:18px">' + h(r.short) + '의 방 · 도장 ' + stamps() + ' / 6</b><div>' + (c.idea ? '고른 아이디어: “' + h(c.idea) + '” ' : '') + (c.react != null ? '들은 사람: ' + REACT[c.react] + '. ' : '') + (c.changed != null ? '달라진 점: ' + CHANGED[c.changed] + '.' : '') + '</div>'; }
+  if (r) { var c = rs(r.id).card || {}; today = '<b style="font-size:18px">' + h(r.short) + '의 방 · 책 도장 ' + stamps() + ' / 6' + (libDone() ? ' · 책 밖 ' + libDone() + '명' : '') + '</b><div>' + (c.idea ? '고른 아이디어: “' + h(c.idea) + '” ' : '') + (c.react != null ? '들은 사람: ' + REACT[c.react] + '. ' : '') + (c.changed != null ? '달라진 점: ' + CHANGED[c.changed] + '.' : '') + '</div>'; }
   else today = '<b style="font-size:18px">아직 받은 도장이 없습니다</b><div>' + (nx ? '책 ' + nx.page + '쪽 ' + h(nx.short) + '부터 시작합니다.' : '') + '</div>';
   var qr = r || nx;
   return scr('<h1 class="big" tabindex="-1" style="margin-top:8px">어른 화면</h1>' +
     '<div class="box"><span class="kick" style="color:var(--mute)">' + (r ? '가장 최근에 아이가 한 일' : '시작 전') + '</span>' + today + '</div>' +
-    (qr ? '<div class="kick">이것만 물어봐 주세요 · 책 ' + (qr.page + 2) + '쪽</div>' + qr.talk.slice(0, 2).map(function (t) { return '<div class="q">“' + h(t) + '”</div>'; }).join('') : '') +
+    (qr ? '<div class="kick">이것만 물어봐 주세요' + (qr.page ? ' · 책 ' + (qr.page + 2) + '쪽' : ' · ' + h(qr.short) + '의 방') + '</div>' + qr.talk.slice(0, 2).map(function (t) { return '<div class="q">“' + h(t) + '”</div>'; }).join('') : '') +
     (r ? '<div class="kick">기록 지키기 · 이 휴대폰에만 남습니다</div><button type="button" class="btn navy" style="font-size:17px;min-height:56px" data-act="img" data-id="' + r.id + '">' + h(r.short) + ' 카드를 그림으로 저장</button>' : '') +
     '<div class="more"><a href="#/adult/grow"><span><b>말하기 성장표</b><small>시작 전 · 책을 마친 뒤 · 한 달 뒤</small></span><span aria-hidden="true">→</span></a>' +
     '<a href="#/adult/start"><span><b>처음 안내 다시 보기</b><small>함께 쓰는 법 네 가지</small></span><span aria-hidden="true">→</span></a>' +
@@ -270,8 +313,9 @@ function render() {
   var p = location.hash.replace(/^#\/?/, '').split('/'), html, r = D.rooms[p[1]];
   if (p[0] !== 'room' || p[2] !== 'speak') stopAll();
   if (!S.seenAdult && p[0] !== 'adult') html = adultStart();
-  else if (p[0] === 'room' && r) { var pages = { read: read, find: find, warm: warm, speak: speak, card: card, stamp: stamp }; html = pages[p[2]] ? pages[p[2]](r, +p[3] || 0) : arrive(r); }
+  else if (p[0] === 'room' && r) { var pages = { read: read, find: find, warm: warm, speak: speak, card: card, stamp: stamp }; html = pages[p[2]] && isOpen(r) && !(p[2] === 'warm' && !r.page) ? pages[p[2]](r, +p[3] || 0) : arrive(r); }
   else if (p[0] === 'factory') html = p[1] ? play(p[1]) : factory();
+  else if (p[0] === 'more') html = more(p[1]);
   else if (p[0] === 'adult') html = p[1] === 'start' ? adultStart(true) : p[1] === 'grow' ? grow() : adult();
   else html = home();
   var keep = document.activeElement && document.activeElement.id === 'idea';
